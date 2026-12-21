@@ -1,0 +1,94 @@
+# comments-svc. Every setting can be overridden by the environment variable named in its ${...}, as docker-compose.yaml
+# and the Kubernetes manifests do.
+spring:
+  application:
+    name: comments-svc
+  threads:
+    virtual:
+      enabled: true
+  main:
+    banner-mode: off
+
+  grpc:
+    server:
+      port: ${GRPC_PORT:50051}
+      shutdown:
+        grace-period: 20s
+      health:
+        # '' (the whole server) and the service names report readiness: SERVING only while the database answers.
+        # 'liveness' reports that the process is up, without the database, so that a database outage takes pods out
+        # of rotation rather than restarts them.
+        service:
+          liveness:
+            include: ping
+          "[comment.CommentsService]":
+            include: db
+          "[search.SearchFeedService]":
+            include: db
+
+  # Queries go through PgBouncer (transaction pooling), so every statement names its schema: Hibernate through
+  # default_schema, and SQL of the service's own through blog.data.schema. A connection's search_path is not kept.
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_DATABASE:postgres}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: ${DB_SCHEMA:public}
+        jdbc:
+          time_zone: UTC
+  # Migrations connect to Postgres directly (DB_DIRECT_HOST), past PgBouncer, whose transaction pooling breaks the
+  # session-level lock that Flyway takes.
+  flyway:
+    enabled: ${DB_MIGRATE:true}
+    url: jdbc:postgresql://${DB_DIRECT_HOST:${DB_HOST:localhost}}:${DB_DIRECT_PORT:${DB_PORT:5432}}/${DB_DATABASE:postgres}
+    user: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    default-schema: ${DB_SCHEMA:public}
+    schemas: ${DB_SCHEMA:public}
+
+  # The read cache of records by id
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+blog:
+  data:
+    schema: ${DB_SCHEMA:public}
+    cache-ttl: ${CACHE_TTL_SECONDS:300}s
+
+management:
+  health:
+    # The cache is skipped while it is down (reads go to the database), so it does not make the service unready
+    redis:
+      enabled: false
+  # Every span goes to the OpenTelemetry Collector that OTEL_EXPORTER_OTLP_ENDPOINT names, if any. All requests are
+  # traced unless OTEL_TRACES_SAMPLER_ARG says otherwise.
+  tracing:
+    sampling:
+      probability: ${OTEL_TRACES_SAMPLER_ARG:1.0}
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
+
+# JSON logs (Elastic Common Schema) with the trace and span ids of each line; LOG_FORMAT= (empty) for plain text
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:ecs}
+  level:
+    root: ${LOG_LEVEL:info}
