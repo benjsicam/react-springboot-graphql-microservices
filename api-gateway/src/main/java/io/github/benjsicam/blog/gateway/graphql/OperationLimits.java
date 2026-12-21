@@ -61,15 +61,18 @@ public class OperationLimits extends SimplePerformantInstrumentation {
     @Override
     public InstrumentationContext<List<ValidationError>> beginValidation(InstrumentationValidationParameters parameters,
             InstrumentationState state) {
-        Document document = parameters.getDocument();
+        check(parameters.getDocument());
+        return super.beginValidation(parameters, state);
+    }
+
+    /** Refuses a document deeper than MAX_DEPTH, or with more aliases or directives than allowed. */
+    static void check(Document document) {
         check("Query depth", MAX_DEPTH, depthOf(document));
 
         Counts counts = new Counts();
         new NodeTraverser().preOrder(counts, document.getDefinitions());
         check("Aliases", MAX_ALIASES, counts.aliases);
         check("Directives", MAX_DIRECTIVES, counts.directives);
-
-        return super.beginValidation(parameters, state);
     }
 
     /**
