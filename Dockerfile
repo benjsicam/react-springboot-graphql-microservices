@@ -26,7 +26,12 @@ ARG MODULE
 
 # The tests run in CI: here, only the application's jar. Its dependencies, its own classes and the rest are split
 # into layers, so that a code change leaves the dependency layer as it was.
-RUN --mount=type=cache,target=/root/.gradle \
+#
+# The Gradle home is a cache that every image build shares, one build at a time. Docker Compose builds the images in
+# parallel, and Gradle cannot share its caches across containers: it asks the process holding a lock to release it
+# over the loopback interface, and each container has its own, so the other builds would time out waiting. The first
+# build downloads the dependencies and compiles the shared libraries; the others reuse them.
+RUN --mount=type=cache,target=/root/.gradle,sharing=locked \
     test -n "$MODULE" || { echo "MODULE is required, e.g. --build-arg MODULE=microservices:users-svc" >&2; exit 1; } \
     && ./gradlew --no-daemon --console=plain ":${MODULE}:bootJar" \
     && java -Djarmode=tools -jar "$(echo "$MODULE" | tr : /)/build/libs/app.jar" \
