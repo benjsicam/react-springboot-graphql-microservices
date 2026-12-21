@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{mail/layout :: layout(~{::content})}">
+<th:block th:fragment="content">
+  <p th:text="|Hi ${name},|">Hi Ada,</p>
+  <p>Welcome to GraphQL Blog! Your account is ready: you can log in with this email address and start writing posts.</p>
+</th:block>
+</html>
