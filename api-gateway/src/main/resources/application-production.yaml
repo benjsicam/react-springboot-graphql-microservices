@@ -1,0 +1,13 @@
+# The production profile (SPRING_PROFILES_ACTIVE=production): the auth cookies travel over HTTPS only, and the schema
+# is not discoverable (no introspection, no GraphiQL).
+spring:
+  graphql:
+    graphiql:
+      enabled: false
+    schema:
+      introspection:
+        enabled: false
+
+blog:
+  gateway:
+    secure-cookies: true

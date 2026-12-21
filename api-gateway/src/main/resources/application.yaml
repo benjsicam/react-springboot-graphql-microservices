@@ -1,0 +1,128 @@
+# api-gateway. Every setting can be overridden by the environment variable named in its ${...}, as docker-compose.yaml
+# and the Kubernetes manifests do. The production profile (SPRING_PROFILES_ACTIVE=production) is in
+# application-production.yaml.
+spring:
+  application:
+    name: api-gateway
+  threads:
+    virtual:
+      enabled: true
+  main:
+    banner-mode: off
+  lifecycle:
+    # SIGTERM (a rollout, a scale-down) stops taking requests, and lets those in flight finish
+    timeout-per-shutdown-phase: 20s
+
+  graphql:
+    # The GraphQL API over HTTP (POST, JSON) and over WebSocket (the graphql-ws protocol), on the same path
+    http:
+      path: /
+    websocket:
+      path: /
+      keep-alive: 15s
+    # GraphiQL on /graphiql, outside production
+    graphiql:
+      enabled: true
+      path: /graphiql
+    schema:
+      printer:
+        enabled: false
+
+  # Rate limits, refresh token sessions, password resets and subscription events, shared by every replica
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      # Fail a request quickly, rather than holding it, while Redis is unreachable
+      timeout: 2s
+      connect-timeout: 2s
+
+  # The microservices. A call that takes longer than GRPC_TIMEOUT_MS fails with DEADLINE_EXCEEDED.
+  grpc:
+    client:
+      channel:
+        users:
+          target: ${USERS_SVC_URL:localhost:50051}
+          default:
+            deadline: ${GRPC_TIMEOUT_MS:10000}ms
+        posts:
+          target: ${POSTS_SVC_URL:localhost:50052}
+          default:
+            deadline: ${GRPC_TIMEOUT_MS:10000}ms
+        comments:
+          target: ${COMMENTS_SVC_URL:localhost:50053}
+          default:
+            deadline: ${GRPC_TIMEOUT_MS:10000}ms
+        mailer:
+          target: ${MAILER_SVC_URL:localhost:50054}
+          default:
+            deadline: ${GRPC_TIMEOUT_MS:10000}ms
+        # Only search needs it: the readiness probe leaves it out
+        search:
+          target: ${SEARCH_SVC_URL:localhost:50055}
+          default:
+            deadline: ${GRPC_TIMEOUT_MS:10000}ms
+
+server:
+  port: ${GRAPHQL_PORT:3000}
+  shutdown: graceful
+
+blog:
+  gateway:
+    # Auth cookies over HTTPS only: true in production
+    secure-cookies: false
+    # Origins (comma-separated) other than the gateway's own that browsers may call the API from, with credentials
+    cors-origins: ${CORS_ORIGINS:}
+    # Proxies whose X-Forwarded-For gives the client's address, for rate limits: a hop count (1 = the nearest proxy)
+    # or comma-separated addresses/CIDRs. Unset: none, the client is the TCP peer.
+    trust-proxy: ${TRUST_PROXY:}
+    # The web app's page where a password reset link leads (required). The link adds ?token=
+    password-reset-url: ${PASSWORD_RESET_URL}
+  jwt:
+    access-token-secret: ${JWT_ACCESSTOKEN_SECRET}
+    refresh-token-secret: ${JWT_REFRESHTOKEN_SECRET}
+    issuer: ${JWT_ISSUER}
+    audience: ${JWT_AUDIENCE}
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        # GET /healthz: the gateway process is up and serving HTTP
+        liveness:
+          include: livenessState
+          additional-path: server:/healthz
+        # GET /readyz: every backend but search-svc answers the gRPC health check with SERVING
+        readiness:
+          include: readinessState,users,posts,comments,mailer
+          show-components: always
+          additional-path: server:/readyz
+  health:
+    # Redis is not part of readiness: a request that needs it fails fast while it is down
+    redis:
+      enabled: false
+  # Every span goes to the OpenTelemetry Collector that OTEL_EXPORTER_OTLP_ENDPOINT names, if any. All requests are
+  # traced unless OTEL_TRACES_SAMPLER_ARG says otherwise.
+  tracing:
+    sampling:
+      probability: ${OTEL_TRACES_SAMPLER_ARG:1.0}
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
+
+# JSON logs (Elastic Common Schema) with the request, trace and span ids of each line; LOG_FORMAT= (empty) for plain
+# text
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:ecs}
+  level:
+    root: ${LOG_LEVEL:info}
