@@ -1,0 +1,119 @@
+# search-svc: Keeps the OpenSearch index up to date with the users, posts and comments
+# services (it reads their search feeds), and searches it; I/O bound. Every replica reads the
+# feeds: indexing is versioned and idempotent, so they never undo each other, and a feed's
+# change leaves its queue only once indexed. OpenSearch is outside these manifests (see
+# k8s/README.md): the `opensearch` secret holds its address and credentials.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-svc
+spec:
+  # No `replicas`: the HorizontalPodAutoscaler owns the replica count, and a fixed
+  # value here would reset it on every `kubectl apply`.
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 0
+  template:
+    spec:
+      serviceAccountName: search-svc
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        # The `spring` user of the images (see the Dockerfile).
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: search-svc
+          matchLabelKeys:
+            - pod-template-hash
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: search-svc
+          matchLabelKeys:
+            - pod-template-hash
+      containers:
+        - name: search-svc
+          image: search-svc
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: grpc
+              containerPort: 50051
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: search-svc
+            - secretRef:
+                name: opensearch
+          env:
+            # Size the heap from the container's memory limit (as the image does), so it follows the
+            # VerticalPodAutoscaler instead of overshooting the limit and getting OOM-killed.
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError
+          resources:
+            # CPU: request only. HPA scales on CPU utilization of this request, and a
+            # CPU limit would only add throttling latency.
+            # Memory: limit == request; the VPA keeps that ratio when it resizes.
+            requests:
+              cpu: 100m
+              memory: 384Mi
+            limits:
+              memory: 384Mi
+          resizePolicy:
+            - resourceName: cpu
+              restartPolicy: NotRequired
+            # The JVM fixes its maximum heap size at startup, so a memory resize needs a restart to take effect.
+            - resourceName: memory
+              restartPolicy: RestartContainer
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          startupProbe:
+            grpc:
+              port: 50051
+              service: liveness
+            periodSeconds: 2
+            # Up to 2 minutes to boot.
+            failureThreshold: 60
+          livenessProbe:
+            grpc:
+              port: 50051
+              service: liveness
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            grpc:
+              port: 50051
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+          lifecycle:
+            # Keep serving while endpoints and load balancers drop the pod.
+            preStop:
+              sleep:
+                seconds: 5
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

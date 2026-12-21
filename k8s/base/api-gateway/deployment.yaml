@@ -1,0 +1,117 @@
+# api-gateway: GraphQL gateway: parses and validates queries, verifies JWTs, hashes passwords with bcrypt and fans out to every service over gRPC.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+spec:
+  # No `replicas`: the HorizontalPodAutoscaler owns the replica count, and a fixed
+  # value here would reset it on every `kubectl apply`.
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 0
+  template:
+    spec:
+      serviceAccountName: api-gateway
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        # The `spring` user of the images (see the Dockerfile).
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway
+          matchLabelKeys:
+            - pod-template-hash
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway
+          matchLabelKeys:
+            - pod-template-hash
+      containers:
+        - name: api-gateway
+          image: api-gateway
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: api-gateway
+            - secretRef:
+                name: cache
+            - secretRef:
+                name: jwt
+          env:
+            # Size the heap from the container's memory limit (as the image does), so it follows the
+            # VerticalPodAutoscaler instead of overshooting the limit and getting OOM-killed.
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError
+          resources:
+            # CPU: request only. HPA scales on CPU utilization of this request, and a
+            # CPU limit would only add throttling latency.
+            # Memory: limit == request; the VPA keeps that ratio when it resizes.
+            requests:
+              cpu: 250m
+              memory: 768Mi
+            limits:
+              memory: 768Mi
+          resizePolicy:
+            - resourceName: cpu
+              restartPolicy: NotRequired
+            # The JVM fixes its maximum heap size at startup, so a memory resize needs a restart to take effect.
+            - resourceName: memory
+              restartPolicy: RestartContainer
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+          lifecycle:
+            # Keep serving while endpoints and load balancers drop the pod.
+            preStop:
+              sleep:
+                seconds: 5
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
