@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{mail/layout :: layout(~{::content})}">
+<th:block th:fragment="content">
+  <p th:text="|Hi ${postAuthor},|">Hi Ada,</p>
+  <p th:text="|${commentAuthor} commented on your post &quot;${post}&quot;:|">Grace commented on your post:</p>
+  <blockquote th:text="${comment}">The comment</blockquote>
+</th:block>
+</html>

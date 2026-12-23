@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package user;
+
+option java_multiple_files = true;
+option java_package = "io.github.benjsicam.blog.proto.user";
+
+import "commons.proto";
+
+// Fields that may be absent are optional, so that their presence is known: an update changes only the fields it
+// sets, and a findMany with a select returns only the fields it asks for.
+message User {
+  string id = 1;
+  optional string name = 2;
+  optional string email = 3;
+  optional string password = 4;
+  optional int32 age = 5;
+  string createdAt = 6;
+  string updatedAt = 7;
+  int32 version = 8;
+}
+
+message UserEdge {
+  User node = 1;
+  string cursor = 2;
+}
+
+message CreateUserInput {
+  string name = 1;
+  string email = 2;
+  string password = 3;
+  optional int32 age = 4;
+}
+
+message UpdateUserInput {
+  string id = 1;
+  User data = 2;
+}
+
+message FindUsersPayload {
+  repeated UserEdge edges = 1;
+  commons.PageInfo pageInfo = 2;
+}
+
+service UsersService {
+  // Without the password hash, unless select asks for it. A lookup by ids only (where {"id":{"in":[...]}}) reads through the cache.
+  rpc findMany (commons.Query) returns (FindUsersPayload) {}
+  // From the service's cache when it holds the user. Without the password hash: findFirst returns it.
+  rpc findUnique (commons.Id) returns (User) {}
+  rpc findFirst (commons.Query) returns (User) {}
+  rpc count (commons.Query) returns (commons.Count) {}
+  rpc create (CreateUserInput) returns (User) {}
+  rpc update (UpdateUserInput) returns (User) {}
+  rpc deleteMany (commons.Query) returns (commons.Count) {}
+}

@@ -1,0 +1,18 @@
+# Versions of the build's plugins and of the libraries that Spring Boot's dependency management does not cover. Every
+# other library takes the version of the Spring Boot BOM (spring-boot-dependencies), imported as a platform.
+[versions]
+spring-boot = "4.2.1"
+protobuf-plugin = "0.10.1"
+protobuf = "4.36.2"
+grpc = "1.84.1"
+datasource-micrometer = "2.3.1"
+
+[libraries]
+spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
+protobuf-compiler = { module = "com.google.protobuf:protoc", version.ref = "protobuf" }
+grpc-compiler = { module = "io.grpc:protoc-gen-grpc-java", version.ref = "grpc" }
+datasource-micrometer = { module = "net.ttddyy.observation:datasource-micrometer-spring-boot", version.ref = "datasource-micrometer" }
+
+[plugins]
+protobuf = { id = "com.google.protobuf", version.ref = "protobuf-plugin" }

@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{mail/layout :: layout(~{::content})}">
+<th:block th:fragment="content">
+  <p th:text="|Hi ${name},|">Hi Ada,</p>
+  <p>The email of your GraphQL Blog account was just changed, so this address is no longer linked to it, and every device that was logged in has been logged out.</p>
+  <p>If you did not make this change, contact us right away: someone else may have access to your account.</p>
+</th:block>
+</html>

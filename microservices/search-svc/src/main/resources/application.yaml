@@ -1,0 +1,67 @@
+# search-svc. Every setting can be overridden by the environment variable named in its ${...}, as docker-compose.yaml
+# and the Kubernetes manifests do.
+spring:
+  application:
+    name: search-svc
+  threads:
+    virtual:
+      enabled: true
+  main:
+    banner-mode: off
+
+  grpc:
+    server:
+      port: ${GRPC_PORT:50051}
+      shutdown:
+        grace-period: 20s
+      health:
+        # '' (the whole server) and the SearchService report readiness: SERVING only while OpenSearch answers, since
+        # searches fail without it. 'liveness' reports that the process is up, without asking OpenSearch, so that an
+        # outage takes pods out of rotation rather than restarts them. The gateway's readiness leaves search-svc out:
+        # only search needs it.
+        service:
+          liveness:
+            include: ping
+          "[search.SearchService]":
+            include: openSearch
+    # The search feeds of the services whose records are indexed
+    client:
+      channel:
+        users:
+          target: ${USERS_SVC_URL:localhost:50051}
+        posts:
+          target: ${POSTS_SVC_URL:localhost:50052}
+        comments:
+          target: ${COMMENTS_SVC_URL:localhost:50053}
+
+blog:
+  search:
+    opensearch-url: ${OPENSEARCH_URL:http://localhost:9200}
+    opensearch-username: ${OPENSEARCH_USERNAME:}
+    opensearch-password: ${OPENSEARCH_PASSWORD:}
+    index: ${SEARCH_INDEX:blog-search}
+    poll-interval: ${SEARCH_POLL_INTERVAL_MS:1000}ms
+    indexing: true
+
+management:
+  # Every span goes to the OpenTelemetry Collector that OTEL_EXPORTER_OTLP_ENDPOINT names, if any. All requests are
+  # traced unless OTEL_TRACES_SAMPLER_ARG says otherwise.
+  tracing:
+    sampling:
+      probability: ${OTEL_TRACES_SAMPLER_ARG:1.0}
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
+
+# JSON logs (Elastic Common Schema) with the trace and span ids of each line; LOG_FORMAT= (empty) for plain text
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:ecs}
+  level:
+    root: ${LOG_LEVEL:info}

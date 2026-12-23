@@ -1,0 +1,10 @@
+# The build context of the Spring Boot images (see Dockerfile) is the repository root: only what Gradle needs
+.git
+.gradle
+**/build
+**/node_modules
+web-app
+k8s
+docs
+*.md
+.github
