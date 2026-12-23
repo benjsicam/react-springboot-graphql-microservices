@@ -15,7 +15,7 @@ import io.github.benjsicam.blog.proto.user.UsersServiceGrpc;
 import io.grpc.stub.StreamObserver;
 import org.springframework.grpc.server.service.GrpcService;
 
-/** The users' RPCs: Prisma-style queries (see {@link QueryArgs}) and writes. */
+/** The users' RPCs: queries (see {@link QueryArgs}) and writes. */
 @GrpcService
 public class UsersGrpcService extends UsersServiceGrpc.UsersServiceImplBase {
 

@@ -1,13 +1,12 @@
 # Spring Boot GraphQL microservices blog
 
 Spring Boot 4 on Java 27: a Spring for GraphQL gateway (api-gateway) and Spring gRPC microservices (users, posts,
-comments, search, mailer), Spring Data JPA and Flyway on PostgreSQL behind PgBouncer, Redis, OpenSearch, and the
-reference's React web app. The API is GraphQL (schema first).
+comments, search, mailer), Spring Data JPA and Flyway on PostgreSQL behind PgBouncer, Redis, OpenSearch, and a React
+web app. The API is GraphQL (schema first).
 
-This repository is the Spring Boot port of `react-nestjs-graphql-microservices`, one of the implementations of the same
-blog (with `react-nestjs-rest-microservices`, `react-golang-rest-microservices`, `react-golang-graphql-microservices` and
-`react-springboot-rest-microservices`). They keep the same behaviour, limits and conventions, listed below. When you
-change one of them here, make the same change in the others, or say why not.
+This repository is one of the implementations of the same blog, with `react-springboot-rest-microservices`,
+`react-golang-rest-microservices` and `react-golang-graphql-microservices`. They keep the same behaviour, limits and
+conventions, listed below. When you change one of them here, make the same change in the others, or say why not.
 
 ## Layout
 
@@ -15,7 +14,7 @@ change one of them here, make the same change in the others, or say why not.
   `make proto-docs` regenerates `docs/proto/docs.md`
 - `libs/grpc-commons`: what every gRPC service shares: call logging, the caller's identity (`user` metadata), gRPC
   statuses for exceptions, health
-- `libs/data-commons`: what users/posts/comments-svc share: Prisma-style `where`/`orderBy` over JPA
+- `libs/data-commons`: what users/posts/comments-svc share: the `where`/`orderBy` query language over JPA
   (`query/WhereTranslator`), Relay pages, the Redis read cache (`cache/EntityCache`), the search outbox and its feed
 - `api-gateway`: the GraphQL gateway: `src/main/resources/graphql/schema.graphqls` (the schema), controllers per type,
   `auth/` (cookies, tokens, sessions, rate limits, password resets), `graphql/ErrorMessages` and `ErrorCode` (error codes
@@ -108,7 +107,7 @@ The gateway refuses a longer value with `BAD_USER_INPUT`, and the web app's form
 
 ### Logging
 
-- Structured JSON in production (pino in NestJS, slog in Go, Spring Boot's structured logging (ECS) in Java), readable
+- Structured JSON in production (Spring Boot's structured logging (ECS) in Java, slog in Go), readable
   text in development.
 - Every line of a request carries its request id (`x-request-id`, taken from the client when usable, else new, and sent
   back) and, when traced, `trace_id` and `span_id`.
