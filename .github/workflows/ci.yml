@@ -45,7 +45,7 @@ jobs:
           java-version: 27
 
       # Caches Gradle's dependencies and build cache, and checks the wrapper's checksum
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
 
       # Compiles with every lint warning (-Xlint:all), runs the unit and integration tests, and writes the JaCoCo
       # coverage report
