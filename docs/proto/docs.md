@@ -21,14 +21,6 @@
     - [PageInfo](#commons-PageInfo)
     - [Query](#commons-Query)
   
-- [health.proto](#health-proto)
-    - [HealthCheckRequest](#grpc-health-v1-HealthCheckRequest)
-    - [HealthCheckResponse](#grpc-health-v1-HealthCheckResponse)
-  
-    - [HealthCheckResponse.ServingStatus](#grpc-health-v1-HealthCheckResponse-ServingStatus)
-  
-    - [Health](#grpc-health-v1-Health)
-  
 - [mailer.proto](#mailer-proto)
     - [SendMailInput](#mailer-SendMailInput)
     - [SendMailPayload](#mailer-SendMailPayload)
@@ -89,20 +81,21 @@
 <a name="comment-Comment"></a>
 
 ### Comment
-
+Fields that may be absent are optional, so that their presence is known: an update changes only the fields it
+sets.
 
 
 | Field | Type | Label | Description |
 | ----- | ---- | ----- | ----------- |
 | id | [string](#string) |  |  |
-| text | [string](#string) |  |  |
-| author | [string](#string) |  |  |
-| post | [string](#string) |  |  |
+| text | [string](#string) | optional |  |
+| author | [string](#string) | optional |  |
+| post | [string](#string) | optional |  |
 | createdAt | [string](#string) |  |  |
 | updatedAt | [string](#string) |  |  |
 | version | [int32](#int32) |  |  |
-| postDraft | [bool](#bool) |  | Whether the comment&#39;s post is a draft: the comments of a draft are its author&#39;s alone to read. Named for the draft, not for publishing, so that a comment cached before the field existed reads as visible. |
-| postAuthor | [string](#string) |  | The author of the comment&#39;s post, who may read it while the post is a draft. |
+| postDraft | [bool](#bool) | optional | Whether the comment&#39;s post is a draft: the comments of a draft are its author&#39;s alone to read. Named for the draft, not for publishing, so that a comment cached before the field existed reads as visible. |
+| postAuthor | [string](#string) | optional | The author of the comment&#39;s post, who may read it while the post is a draft. |
 
 
 
@@ -311,14 +304,14 @@ that one call loads a page of related records for each of many parents (such as 
 <a name="commons-Query"></a>
 
 ### Query
-Prisma query arguments.
+The arguments of a query: the fields, the filter, the order and the page.
 
 
 | Field | Type | Label | Description |
 | ----- | ---- | ----- | ----------- |
-| select | [string](#string) | repeated | Fields to return, as in Prisma&#39;s `select`. All fields when empty. |
-| where | [string](#string) |  | A JSON-encoded Prisma where input, e.g. {&#34;name&#34;:{&#34;contains&#34;:&#34;jane&#34;,&#34;mode&#34;:&#34;insensitive&#34;}}. |
-| orderBy | [string](#string) |  | A JSON-encoded Prisma orderBy input, e.g. [{&#34;createdAt&#34;:&#34;desc&#34;}]. |
+| select | [string](#string) | repeated | Fields to return. All fields when empty. |
+| where | [string](#string) |  | A JSON-encoded where input, e.g. {&#34;name&#34;:{&#34;contains&#34;:&#34;jane&#34;,&#34;mode&#34;:&#34;insensitive&#34;}}. |
+| orderBy | [string](#string) |  | A JSON-encoded orderBy input, e.g. [{&#34;createdAt&#34;:&#34;desc&#34;}]. |
 | take | [int32](#int32) |  | The page size for findMany. 25 when zero. |
 | before | [string](#string) |  | Cursors from PageInfo, to page backward from `before` or forward from `after`. |
 | after | [string](#string) |  |  |
@@ -332,77 +325,6 @@ Prisma query arguments.
  
 
  
-
- 
-
-
-
-<a name="health-proto"></a>
-<p align="right"><a href="#top">Top</a></p>
-
-## health.proto
-
-
-
-<a name="grpc-health-v1-HealthCheckRequest"></a>
-
-### HealthCheckRequest
-
-
-
-| Field | Type | Label | Description |
-| ----- | ---- | ----- | ----------- |
-| service | [string](#string) |  |  |
-
-
-
-
-
-
-<a name="grpc-health-v1-HealthCheckResponse"></a>
-
-### HealthCheckResponse
-
-
-
-| Field | Type | Label | Description |
-| ----- | ---- | ----- | ----------- |
-| status | [HealthCheckResponse.ServingStatus](#grpc-health-v1-HealthCheckResponse-ServingStatus) |  |  |
-
-
-
-
-
- 
-
-
-<a name="grpc-health-v1-HealthCheckResponse-ServingStatus"></a>
-
-### HealthCheckResponse.ServingStatus
-
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| UNKNOWN | 0 |  |
-| SERVING | 1 |  |
-| NOT_SERVING | 2 |  |
-| SERVICE_UNKNOWN | 3 |  |
-
-
- 
-
- 
-
-
-<a name="grpc-health-v1-Health"></a>
-
-### Health
-
-
-| Method Name | Request Type | Response Type | Description |
-| ----------- | ------------ | ------------- | ------------|
-| Check | [HealthCheckRequest](#grpc-health-v1-HealthCheckRequest) | [HealthCheckResponse](#grpc-health-v1-HealthCheckResponse) |  |
-| Watch | [HealthCheckRequest](#grpc-health-v1-HealthCheckRequest) | [HealthCheckResponse](#grpc-health-v1-HealthCheckResponse) stream |  |
 
  
 
@@ -525,16 +447,17 @@ Prisma query arguments.
 <a name="post-Post"></a>
 
 ### Post
-
+Fields that may be absent are optional, so that their presence is known: an update changes only the fields it
+sets.
 
 
 | Field | Type | Label | Description |
 | ----- | ---- | ----- | ----------- |
 | id | [string](#string) |  |  |
-| title | [string](#string) |  |  |
-| body | [string](#string) |  |  |
-| published | [bool](#bool) |  |  |
-| author | [string](#string) |  |  |
+| title | [string](#string) | optional |  |
+| body | [string](#string) | optional |  |
+| published | [bool](#bool) | optional |  |
+| author | [string](#string) | optional |  |
 | createdAt | [string](#string) |  |  |
 | updatedAt | [string](#string) |  |  |
 | version | [int32](#int32) |  |  |
@@ -899,7 +822,7 @@ Searches the posts, comments and users (by name) that the viewer may see.
 | name | [string](#string) |  |  |
 | email | [string](#string) |  |  |
 | password | [string](#string) |  |  |
-| age | [int32](#int32) |  |  |
+| age | [int32](#int32) | optional |  |
 
 
 
@@ -941,16 +864,17 @@ Searches the posts, comments and users (by name) that the viewer may see.
 <a name="user-User"></a>
 
 ### User
-
+Fields that may be absent are optional, so that their presence is known: an update changes only the fields it
+sets, and a findMany with a select returns only the fields it asks for.
 
 
 | Field | Type | Label | Description |
 | ----- | ---- | ----- | ----------- |
 | id | [string](#string) |  |  |
-| name | [string](#string) |  |  |
-| email | [string](#string) |  |  |
-| password | [string](#string) |  |  |
-| age | [int32](#int32) |  |  |
+| name | [string](#string) | optional |  |
+| email | [string](#string) | optional |  |
+| password | [string](#string) | optional |  |
+| age | [int32](#int32) | optional |  |
 | createdAt | [string](#string) |  |  |
 | updatedAt | [string](#string) |  |  |
 | version | [int32](#int32) |  |  |

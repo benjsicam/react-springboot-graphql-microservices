@@ -11,8 +11,8 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The arguments of a query, from the {@code commons.Query} message: the fields to return, a Prisma-style where input
- * and orderBy, the page size and a cursor. {@code where} and {@code orderBy} arrive as JSON; they are only checked for
+ * The arguments of a query, from the {@code commons.Query} message: the fields to return, a where input and an
+ * orderBy, the page size and a cursor. {@code where} and {@code orderBy} arrive as JSON; they are only checked for
  * shape here, and field by field when the query is built (see {@link WhereTranslator}).
  *
  * @param select the fields to return; every field when empty
@@ -48,7 +48,7 @@ public record QueryArgs(List<String> select, Map<String, Object> where, List<Ord
         return new QueryArgs(select, newWhere, orderBy, take, before, after);
     }
 
-    /** Parses a JSON-encoded Prisma where input: an object, or nothing. */
+    /** Parses a JSON-encoded where input: an object, or nothing. */
     public static Map<String, Object> parseWhere(String json) {
         Object where = parseJson("where", json);
         if (where == null) {
@@ -60,7 +60,7 @@ public record QueryArgs(List<String> select, Map<String, Object> where, List<Ord
         return toStringKeyed(map);
     }
 
-    /** Parses a JSON-encoded Prisma orderBy input: one {@code {"field": "asc" | "desc"}} object or a list of them. */
+    /** Parses a JSON-encoded orderBy input: one {@code {"field": "asc" | "desc"}} object or a list of them. */
     public static List<Order> parseOrderBy(String json) {
         Object orderBy = parseJson("orderBy", json);
         if (orderBy == null) {

@@ -1,4 +1,4 @@
-// What users-svc, posts-svc and comments-svc share: Prisma-style queries over JPA, cursor pagination, the Redis read
+// What users-svc, posts-svc and comments-svc share: where/orderBy queries over JPA, cursor pagination, the Redis read
 // cache of records by id, and the search feed (the transactional outbox that search-svc follows).
 plugins {
     id("blog.library-conventions")
