@@ -3,8 +3,8 @@
 [versions]
 spring-boot = "4.2.1"
 protobuf-plugin = "0.10.1"
-protobuf = "4.36.2"
-grpc = "1.84.1"
+protobuf = "4.37.1"
+grpc = "1.86.0"
 datasource-micrometer = "2.3.1"
 
 [libraries]
