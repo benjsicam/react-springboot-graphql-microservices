@@ -149,6 +149,8 @@ The gateway refuses a longer value with `BAD_USER_INPUT`, and the web app's form
 - Spring Boot's dependency management first: add a version to `gradle/libs.versions.toml` only for what its BOM does not
   manage. Configuration goes in `application.yaml`, each setting overridable by the environment variable named in it.
 - Comments say why, in full sentences; names say what.
+- Type checks run TypeScript 7 (`@typescript/native`), named by its path as TypeScript 6 installs a `tsc` too. `typescript`
+  is TypeScript 6's API (`@typescript/typescript6`), which typescript-eslint and the code generators still need.
 - Every bug fix comes with a test that fails without it; new behaviour comes with tests at the level that shows it works
   (unit, integration or end to end).
 - Generated files that are not built (the web app's GraphQL types, proto docs) are committed and regenerated in the same
