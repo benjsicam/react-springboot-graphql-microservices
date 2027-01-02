@@ -40,7 +40,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The records of one table, as the services' Prisma-style RPCs read and write them: pages of records found with a
+ * The records of one table, as the services' query RPCs read and write them: pages of records found with a
  * where input and an orderBy, lookups by id through the {@link EntityCache}, counts, and writes that uncache what they
  * change. Each service extends it with how its entity becomes its gRPC message, and with its writes.
  *

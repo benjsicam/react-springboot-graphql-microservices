@@ -1,11 +1,11 @@
 # React + Spring Boot GraphQL Microservices
 
-A full-stack blogging app in one monorepo: a [React](https://react.dev/) web app, a [GraphQL](https://graphql.org/) API gateway and [gRPC](https://grpc.io/) microservices, the back end in Java 27 with [Spring Boot](https://spring.io/projects/spring-boot) 4. It is the Spring Boot equivalent of [react-nestjs-graphql-microservices](https://github.com/benjsicam/react-nestjs-graphql-microservices): the same GraphQL schema, gRPC contracts, behaviour and web app, built with the Spring portfolio and mainstream Java tooling. It is meant for learning and as a starting point for new projects.
+A full-stack blogging app in one monorepo: a [React](https://react.dev/) web app, a [GraphQL](https://graphql.org/) API gateway and [gRPC](https://grpc.io/) microservices, the back end in Java 27 with [Spring Boot](https://spring.io/projects/spring-boot) 4. It is built with the Spring portfolio and mainstream Java tooling, and is meant for learning and as a starting point for new projects.
 
 ## Features
 
 - **Web app**: a React single-page app built with [Vite](https://vite.dev/): sign up, log in, reset a forgotten password, manage the account, and write, edit and comment on posts, with new posts and comments appearing live.
-- **GraphQL API gateway**: a schema-first API served by [Spring for GraphQL](https://spring.io/projects/spring-graphql) on Spring MVC and virtual threads, with subscriptions over WebSocket, batched data loaders, Prisma-style filtering and sorting, and Relay-style pagination.
+- **GraphQL API gateway**: a schema-first API served by [Spring for GraphQL](https://spring.io/projects/spring-graphql) on Spring MVC and virtual threads, with subscriptions over WebSocket, batched data loaders, filtering and sorting, and Relay-style pagination.
 - **Search**: one `search` query over posts, comments and users (by name, never by email) with [OpenSearch](https://opensearch.org/): ranked by relevance or date, typo tolerant, with `"exact phrases"`, `-exclusions` and alternatives, highlighted matches, filters by type, author and date, and cursor pages. Drafts and their comments are found by their author only. The index follows every change through a transactional outbox, so a write is never lost on its way to it.
 - **gRPC microservices**: users, posts, comments, search and mail, each a Spring Boot app with its own data store (PostgreSQL, or OpenSearch for search) and [Protocol Buffers](https://protobuf.dev/) contracts, served with [Spring gRPC](https://spring.io/projects/spring-grpc).
 - **Security**: HTTP-only cookie auth with rotating refresh tokens (Spring Security's JOSE support), CSRF and CORS protection, Redis-backed rate limits, operation limits and error masking.
@@ -92,7 +92,7 @@ The Gradle build has the usual tasks too: `./gradlew build` compiles and tests e
 ├── libs/
 │   ├── proto/               # The .proto files and the Java classes and gRPC stubs generated from them
 │   ├── grpc-commons/        # What every gRPC microservice shares: call logging, caller identity, error statuses
-│   └── data-commons/        # What users/posts/comments-svc share: Prisma-style queries over JPA, Relay pages,
+│   └── data-commons/        # What users/posts/comments-svc share: where/orderBy over JPA, Relay pages,
 │                            #   the Redis read cache, the search outbox and its change feed
 ├── api-gateway/             # Spring for GraphQL API gateway (schema first: src/main/resources/graphql/schema.graphqls)
 ├── microservices/
@@ -148,7 +148,7 @@ Designing a GraphQL API starts with graph data modeling: as the GraphQL document
 
 - **Same origin.** The app calls the API at `/graphql` on its own origin, so the `SameSite=Strict` auth cookies go with every request and no CORS is needed. The Vite dev server, nginx (Docker Compose) and the Kubernetes HTTPRoute forward `/graphql` to the gateway's `/`, over HTTP and WebSocket alike, keeping the `Host` header (the gateway accepts a subscription's WebSocket only from a page on its own host).
 - **Sessions.** An operation refused with `UNAUTHENTICATED` triggers one `refreshToken` call, however many failed together (a refresh token works only once), and is sent again; if the refresh fails, the app shows the user as logged out.
-- **Typed operations.** The gateway is schema first: [`schema.graphqls`](api-gateway/src/main/resources/graphql/schema.graphqls) is the schema it serves, the same as the reference project's. GraphQL Code Generator types every operation in `web-app/src` against it into `web-app/src/graphql/generated/`, which is committed; CI fails when the types are out of date. After changing the schema or an operation, run `make schema`.
+- **Typed operations.** The gateway is schema first: [`schema.graphqls`](api-gateway/src/main/resources/graphql/schema.graphqls) is the schema it serves. GraphQL Code Generator types every operation in `web-app/src` against it into `web-app/src/graphql/generated/`, which is committed; CI fails when the types are out of date. After changing the schema or an operation, run `make schema`.
 - **Data.** TanStack Query caches the results; lists load a page at a time with the connections' cursors. Routing is React Router.
 - **Serving.** The image is [nginx-unprivileged](https://github.com/nginx/docker-nginx-unprivileged): non-root, read-only root filesystem, a Content-Security-Policy that allows only the app's own origin, hashed assets cached for a year and `index.html` revalidated on every visit.
 
@@ -233,7 +233,7 @@ PostgreSQL is the database and Spring Data JPA (Hibernate) the object-relational
 
 #### Filtering and Sorting
 
-List fields (`users`, `posts`, `myPosts`, `comments`, and the `posts` and `comments` of a user or post) and the `*Count` queries take a `where` argument, and list fields also take `orderBy`. Both mirror Prisma Client's inputs, as in the reference project, so the gateway passes them to the microservices unchanged, as JSON in the `commons.Query` gRPC message:
+List fields (`users`, `posts`, `myPosts`, `comments`, and the `posts` and `comments` of a user or post) and the `*Count` queries take a `where` argument, and list fields also take `orderBy`. The gateway passes both to the microservices unchanged, as JSON in the `commons.Query` gRPC message:
 
 ```graphql
 {

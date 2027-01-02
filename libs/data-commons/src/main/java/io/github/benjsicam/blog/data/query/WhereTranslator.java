@@ -19,7 +19,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
 /**
- * Turns a Prisma-style where input into a JPA predicate, so that the gateway can pass its clients' filters to the
+ * Turns a where input into a JPA predicate, so that the gateway can pass its clients' filters to the
  * services unchanged.
  *
  * <p>The input is an object whose keys are fields or the operators {@code AND}, {@code OR} and {@code NOT}. A field
@@ -60,7 +60,7 @@ public final class WhereTranslator {
             switch (entry.getKey()) {
                 case "AND" -> predicates.add(cb.and(toArray(conditions(value, root, cb))));
                 case "OR" -> predicates.add(cb.or(toArray(conditions(value, root, cb))));
-                // Prisma's NOT: every condition must be false
+                // NOT: every condition must be false, not just one of them
                 case "NOT" -> conditions(value, root, cb).forEach(condition -> predicates.add(cb.not(condition)));
                 default -> predicates.add(fieldPredicate(field(entry.getKey()), value, root, cb));
             }

@@ -13,7 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Builds the queries that the gateway sends to the microservices: a filter ({@code where}) and an order
- * ({@code orderBy}) as Prisma-style JSON, and a page. The microservices turn them into SQL (see data-commons).
+ * ({@code orderBy}) as JSON, and a page. The microservices turn them into SQL (see data-commons).
  */
 public final class Queries {
 
@@ -55,7 +55,7 @@ public final class Queries {
     }
 
     /**
-     * Encodes an orderBy list for gRPC. Prisma takes one field per object, so {@code [{name: asc, age: desc}]} becomes
+     * Encodes an orderBy list for gRPC. The microservices take one field per object, so {@code [{name: asc, age: desc}]} becomes
      * {@code [{name: "asc"}, {age: "desc"}]}.
      */
     public static String orderBy(List<Map<String, Object>> orderBy) {

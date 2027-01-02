@@ -20,7 +20,7 @@ import io.github.benjsicam.blog.proto.post.UpdatePostInput;
 import io.grpc.stub.StreamObserver;
 import org.springframework.grpc.server.service.GrpcService;
 
-/** The posts' RPCs: Prisma-style queries (see {@link QueryArgs}) and writes. */
+/** The posts' RPCs: queries (see {@link QueryArgs}) and writes. */
 @GrpcService
 public class PostsGrpcService extends PostsServiceGrpc.PostsServiceImplBase {
 

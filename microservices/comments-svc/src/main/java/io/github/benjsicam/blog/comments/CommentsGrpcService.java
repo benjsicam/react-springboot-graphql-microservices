@@ -22,7 +22,7 @@ import io.github.benjsicam.blog.proto.commons.Query;
 import io.grpc.stub.StreamObserver;
 import org.springframework.grpc.server.service.GrpcService;
 
-/** The comments' RPCs: Prisma-style queries (see {@link QueryArgs}) and writes. */
+/** The comments' RPCs: queries (see {@link QueryArgs}) and writes. */
 @GrpcService
 public class CommentsGrpcService extends CommentsServiceGrpc.CommentsServiceImplBase {
 
