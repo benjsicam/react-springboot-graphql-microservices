@@ -39,13 +39,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 27
 
-      # Caches Gradle's dependencies and build cache, and checks the wrapper's checksum
-      - uses: gradle/actions/setup-gradle@v5
+      # Caches Gradle's dependencies and build cache, and checks the wrapper's checksum. The basic cache provider is
+      # the open source one: the default of v6 is proprietary, under terms of its own
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       # Compiles with every lint warning (-Xlint:all), runs the unit and integration tests, and writes the JaCoCo
       # coverage report
